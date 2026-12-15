@@ -6,6 +6,7 @@ import type { CompilationContext } from "../utils/compilation-context";
 export * from "./LSPAssetsPlugin";
 export * from "./LSPPluginPlugin";
 export * from "./LSPTransformsPlugin";
+export * from "./ProductSpecPlugin";
 
 export interface PlayerCLIPlugin {
   /**
