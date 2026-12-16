@@ -1,3 +1,15 @@
+# 1.1.0-next.3 (Tue Dec 15 2026)
+
+#### 🐛 Bug Fix
+
+- update pnpm min release [#14](https://github.com/player-ui/cli/pull/14) ([@spentacular](https://github.com/spentacular))
+
+#### Authors: 1
+
+- Spencer Hamm ([@spentacular](https://github.com/spentacular))
+
+---
+
 # 1.1.0-next.2 (Fri Sep 25 2026)
 
 #### 🐛 Bug Fix
