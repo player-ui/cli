@@ -68,6 +68,12 @@ export interface PlayerConfigResolvedShape {
      * what's reasonable to hand-type into a build script command.
      */
     bundleSources?: Array<string>;
+
+    /**
+     * Use the package README as each exported type's description instead of its JSDoc.
+     * Off by default, so the JSDoc stays the source unless this is turned on.
+     */
+    readme?: boolean;
   };
 
   /** Flattened list of plugins */
