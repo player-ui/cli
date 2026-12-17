@@ -11,6 +11,7 @@ import { BaseCommand } from "../../utils/base-command";
 import { pluginVisitor, fileVisitor } from "../../utils/xlr/visitors";
 import { Mode, customPrimitives } from "../../utils/xlr/consts";
 import { getPackages } from "../../utils/xlr/packages";
+import { ReadmeDescriptions } from "../../utils/xlr/readme-description";
 
 /**
  * This package's `metaData`, from `XLR_META_DATA` under Bazel (where there's no config file to
@@ -37,7 +38,9 @@ function getMetaData(
  * Exports TS Interfaces/Types to XLR format
  */
 export default class XLRCompile extends BaseCommand {
-  static description = "Compiles typescript files to XLRs format";
+  static description = `Compiles typescript files to XLRs format.
+
+With xlr.readme set to true in the config, each type's description comes from the README of the package that declares it instead of its JSDoc: the first paragraph under the heading that matches the type's name (or under the top-level "#" heading if none matches), plus the "When to use" section under it if there is one. Types declared in node_modules keep their JSDoc. The compile fails if a type's README can't be found, has no description, or has the same section as another type.`;
 
   static flags = {
     ...BaseCommand.flags,
@@ -74,6 +77,7 @@ export default class XLRCompile extends BaseCommand {
       mode: modeValue === "plugin" ? Mode.PLUGIN : Mode.TYPES,
       platformPackages,
       metaData: getMetaData(config.xlr?.metaData),
+      readme: config.xlr?.readme ? new ReadmeDescriptions() : undefined,
     };
   }
 
@@ -81,7 +85,7 @@ export default class XLRCompile extends BaseCommand {
     /** the status code */
     exitCode: number;
   }> {
-    const { inputPath, outputDir, mode, platformPackages, metaData } =
+    const { inputPath, outputDir, mode, platformPackages, metaData, readme } =
       await this.getOptions();
     const inputFiles = globby.sync([
       `${inputPath}/**/*.ts`,
@@ -89,7 +93,15 @@ export default class XLRCompile extends BaseCommand {
     ]);
     const packages = getPackages(platformPackages);
     try {
-      this.processTypes(inputFiles, outputDir, {}, mode, packages, metaData);
+      this.processTypes(
+        inputFiles,
+        outputDir,
+        {},
+        mode,
+        packages,
+        metaData,
+        readme,
+      );
     } catch (e: any) {
       console.log("");
       console.log(
@@ -119,6 +131,7 @@ export default class XLRCompile extends BaseCommand {
     mode: Mode = Mode.PLUGIN,
     packages?: PlatformPackages,
     metaData?: Record<string, unknown>,
+    readme?: ReadmeDescriptions,
   ): void {
     // Build a program using the set of root file names in fileNames
     const program = ts.createProgram(fileNames, options);
@@ -143,6 +156,7 @@ export default class XLRCompile extends BaseCommand {
             converter,
             checker,
             outputDirectory,
+            readme,
           });
         } else if (mode === Mode.TYPES) {
           generatedCapabilites = fileVisitor({

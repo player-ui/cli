@@ -5,6 +5,7 @@ import type { Manifest, NamedType, RefNode } from "@xlr-lib/xlr";
 import type { TsConverter } from "@xlr-lib/xlr-converters";
 import type { VisitorProps } from "./types";
 import { PLAYER_PLUGIN_INTERFACE_NAME } from "../consts";
+import type { ReadmeDescriptions } from "../readme-description";
 
 type TopLevelNode =
   | ts.InterfaceDeclaration
@@ -136,6 +137,7 @@ function generateXLR(
   checker: ts.TypeChecker,
   converter: TsConverter,
   outputDirectory: string,
+  readme: ReadmeDescriptions | undefined,
 ): string {
   if (ts.isTypeReferenceNode(node) || ts.isTypeQueryNode(node)) {
     const varDecl = getUnderlyingNode(node, checker);
@@ -147,6 +149,12 @@ function generateXLR(
         capabilityDescription,
         checker,
       );
+      if (readme) {
+        capabilityDescription = readme.apply(
+          varDecl.getSourceFile().fileName,
+          capabilityDescription,
+        );
+      }
       const capabilityName = `${capabilityType}.${capabilityDescription?.name ?? "error"}`;
       fs.writeFileSync(
         path.join(outputDirectory, `${capabilityName}.json`),
@@ -161,7 +169,7 @@ function generateXLR(
 
 /** visit nodes finding exported classes */
 export function pluginVisitor(args: VisitorProps): Manifest | undefined {
-  const { sourceFile, checker, converter, outputDirectory } = args;
+  const { sourceFile, checker, converter, outputDirectory, readme } = args;
 
   let capabilities: Manifest | undefined;
 
@@ -221,6 +229,7 @@ export function pluginVisitor(args: VisitorProps): Manifest | undefined {
                         checker,
                         converter,
                         outputDirectory,
+                        readme,
                       ),
                   );
 
@@ -235,6 +244,7 @@ export function pluginVisitor(args: VisitorProps): Manifest | undefined {
                     checker,
                     converter,
                     outputDirectory,
+                    readme,
                   );
                   provides.set(capabilityType, [capabilityName]);
                 } else {
